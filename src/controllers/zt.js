@@ -121,7 +121,7 @@ exports.ipAssignmentPools = async function(nwid, ipAssignmentPool, action) {
   options.method = 'POST';
 
   const network = await network_detail(nwid);
-  let ipAssignmentPools = network.ipAssignmentPools;
+  let ipAssignmentPools = network.ipAssignmentPools || [];
 
   if (action === 'add') {
     ipAssignmentPools.push(ipAssignmentPool);
@@ -150,7 +150,7 @@ exports.ipAssignmentDelete = async function(nwid, id, ipAssignmentIndex) {
 
   try {
     const member = await member_detail(nwid, id);
-    const ipAssignments = member.ipAssignments;
+    const ipAssignments = member.ipAssignments || [];
     ipAssignments.splice(ipAssignmentIndex, 1);
     options.body = { ipAssignments: ipAssignments };
     const response = await got(ZT_ADDR + '/controller/network/'
@@ -168,7 +168,7 @@ exports.ipAssignmentAdd = async function(nwid, id, ipAssignment) {
 
   try {
     const member = await member_detail(nwid, id);
-    const ipAssignments = member.ipAssignments;
+    const ipAssignments = member.ipAssignments || [];
     ipAssignments.push(ipAssignment.ipAddress);
     options.body = { ipAssignments: ipAssignments };
     const response = await got(ZT_ADDR + '/controller/network/'
@@ -185,7 +185,7 @@ exports.routes = async function(nwid, route, action) {
   options.method = 'POST';
 
   const network = await network_detail(nwid);
-  let routes = network.routes;
+  let routes = network.routes || [];
   route.target = canonicalTarget(route.target);
 
   const route_to_del = routes.find(rt => canonicalTarget(rt.target) === route.target);
@@ -196,12 +196,12 @@ exports.routes = async function(nwid, route, action) {
     } else if (action === 'delete') {
       throw new Error('Cannot delete non-existent route target');
     }
-  } else {
-    if (action === 'add') {
-      throw new Error('Route target is not unique');
-    } else if (action === 'delete') {
-      routes = routes.filter(rt => rt != route_to_del);
-    }
+  } else if (action === 'add') {
+    throw new Error('Route target is not unique');
+  } else if (action === 'delete') {
+    // Deleting an already-absent target is a no-op, so an old bookmark or a
+    // replayed delete URL cannot turn into an error page.
+    routes = routes.filter(rt => canonicalTarget(rt.target) !== route.target);
   }
 
   options.body = { routes: routes };

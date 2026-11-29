@@ -152,7 +152,7 @@ exports.network_detail = async function(req, res) {
     ]);
     res.render('network_detail', {title: 'Network ' + network.name, navigate: navigate, network: network, members: members, zt_address: zt_address});
   } catch (err) {
-    res.render('network_detail', {title: 'Detail for network', navigate: navigate, error: 'Error resolving detail for network ' + req.params.nwid + ': ' + err});
+    res.render('network_detail', {network: {nwid: req.params.nwid}, title: 'Detail for network', navigate: navigate, error: 'Error resolving detail for network ' + req.params.nwid + ': ' + err});
   }
 };
 
@@ -190,7 +190,7 @@ exports.network_create_post = async function(req, res) {
       const network = await zt.network_create(name);
       res.redirect('/controller/network/' + network.nwid);
     } catch (err) {
-      res.render('network_detail', {title: 'Create Network - error', navigate: navigate, error: 'Error creating network ' + name.name});
+      res.render('network_detail', {network: {nwid: req.params.nwid}, title: 'Create Network - error', navigate: navigate, error: 'Error creating network ' + name.name});
     }
   }
 };
@@ -208,7 +208,7 @@ exports.network_delete_get = async function(req, res) {
     res.render('network_delete', {title: 'Delete network', navigate: navigate,
                                     nwid: req.params.nwid, network: network});
   } catch (err) {
-    res.render('network_delete', {title: 'Delete network', navigate: navigate, error: 'Error resolving network ' + req.params.nwid + ': ' + err});
+    res.render('network_delete', {network: {nwid: req.params.nwid}, title: 'Delete network', navigate: navigate, error: 'Error resolving network ' + req.params.nwid + ': ' + err});
   }
 };
 
@@ -224,7 +224,7 @@ exports.network_delete_post = async function(req, res) {
     const network = await zt.network_delete(req.params.nwid);
     res.render('network_delete', {title: 'Delete network', navigate: navigate, network: network});
   } catch (err) {
-    res.render('network_delete', {title: 'Delete network', navigate: navigate, error: 'Error deleting network ' + req.params.nwid + ': ' + err});
+    res.render('network_delete', {network: {nwid: req.params.nwid}, title: 'Delete network', navigate: navigate, error: 'Error deleting network ' + req.params.nwid + ': ' + err});
   }
 };
 
@@ -323,7 +323,7 @@ exports.ipAssignmentPools = async function(req, res) {
       navigate.whence = '/controller/network/' + network.nwid;
       res.render('ipAssignmentPools', {title: 'ipAssignmentPools', navigate: navigate, ipAssignmentPool: ipAssignmentPool, network: network, errors: errors});
     } catch (err) {
-      res.render('ipAssignmentPools', {title: 'ipAssignmentPools', navigate: navigate, error: 'Error resolving network detail for network ' + req.params.nwid + ': ' + err});
+      res.render('ipAssignmentPools', {network: {nwid: req.params.nwid}, title: 'ipAssignmentPools', navigate: navigate, error: 'Error resolving network detail for network ' + req.params.nwid + ': ' + err});
     }
   } else {
     try {
@@ -331,7 +331,7 @@ exports.ipAssignmentPools = async function(req, res) {
       navigate.whence = '/controller/network/' + network.nwid;
       res.render('ipAssignmentPools', {title: 'ipAssignmentPools', navigate: navigate, ipAssignmentPool: ipAssignmentPool, network: network});
     } catch (err) {
-      res.render('ipAssignmentPools', {title: 'ipAssignmentPools', navigate: navigate, error: 'Error applying IP Assignment Pools for network ' + req.params.nwid + ': ' + err});
+      res.render('ipAssignmentPools', {network: {nwid: req.params.nwid}, title: 'ipAssignmentPools', navigate: navigate, error: 'Error applying IP Assignment Pools for network ' + req.params.nwid + ': ' + err});
     }
   }
 }
@@ -390,15 +390,17 @@ exports.routes = async function (req, res) {
       navigate.whence = '/controller/network/' + network.nwid;
       res.render('routes', {title: 'routes', navigate: navigate, route: route, network: network, errors: errors});
     } catch (err) {
-      res.render('routes', {title: 'routes', navigate: navigate, error: 'Error resolving network detail'});
+      res.render('routes', {network: {nwid: req.params.nwid}, title: 'routes', navigate: navigate, error: 'Error resolving network detail'});
     }
   } else {
     try {
-      const network = await zt.routes(req.params.nwid, route, 'add');
-      navigate.whence = '/controller/network/' + network.nwid;
-      res.render('routes', {title: 'routes', navigate: navigate, route: route, network: network});
+      await zt.routes(req.params.nwid, route, 'add');
+      // Post-Redirect-Get: rendering the POST response makes a browser
+      // refresh replay the same add and the controller rejects the now
+      // duplicate target with "Route target is not unique".
+      return res.redirect('/controller/network/' + req.params.nwid + '/routes');
     } catch (err) {
-      res.render('routes', {title: 'routes', navigate: navigate, error: 'Error adding route for network ' + req.params.nwid + ': ' + err});
+      res.render('routes', {network: {nwid: req.params.nwid}, title: 'routes', navigate: navigate, error: 'Error adding route for network ' + req.params.nwid + ': ' + err});
     }
   }
 
@@ -420,11 +422,11 @@ exports.route_delete = async function (req, res) {
 
 
   try {
-    const network = await zt.routes(req.params.nwid, route, 'delete');
-    navigate.whence = '/controller/network/' + network.nwid;
-    res.render('routes', {title: 'routes', navigate: navigate, route: route, network: network});
+    await zt.routes(req.params.nwid, route, 'delete');
+    // Same PRG fix as add: a refresh of this GET must not replay the delete.
+    return res.redirect('/controller/network/' + req.params.nwid + '/routes');
   } catch (err) {
-    res.render('routes', {title: 'routes', navigate: navigate, error: 'Error deleting route for network ' + req.params.nwid + ': ' + err});
+    res.render('routes', {network: {nwid: req.params.nwid}, title: 'routes', navigate: navigate, error: 'Error deleting route for network ' + req.params.nwid + ': ' + err});
   }
 }
 
@@ -448,7 +450,7 @@ exports.ipAssignmentPool_delete = async function (req, res) {
     navigate.whence = '/controller/network/' + network.nwid;
     res.render('ipAssignmentPools', {title: 'ipAssignmentPools', navigate: navigate, ipAssignmentPool: ipAssignmentPool, network: network});
   } catch (err) {
-    res.render('ipAssignmentPools', {title: 'ipAssignmentPools', navigate: navigate, error: 'Error deleting IP Assignment Pool for network ' + req.params.nwid + ': ' + err});
+    res.render('ipAssignmentPools', {network: {nwid: req.params.nwid}, title: 'ipAssignmentPools', navigate: navigate, error: 'Error deleting IP Assignment Pool for network ' + req.params.nwid + ': ' + err});
   }
 }
 
@@ -470,7 +472,7 @@ exports.private = async function (req, res) {
     navigate.whence = '/controller/network/' + network.nwid;
     res.render('private', {title: 'private', navigate: navigate, network: network});
   } catch (err) {
-    res.render('private', {title: 'private', navigate: navigate, error: 'Error applying private for network ' + req.params.nwid + ': ' + err});
+    res.render('private', {network: {nwid: req.params.nwid}, title: 'private', navigate: navigate, error: 'Error applying private for network ' + req.params.nwid + ': ' + err});
   }
 }
 
@@ -492,7 +494,7 @@ exports.v4AssignMode = async function (req, res) {
     navigate.whence = '/controller/network/' + network.nwid;
     res.render('v4AssignMode', {title: 'v4AssignMode', navigate: navigate, network: network});
   } catch (err) {
-    res.render('v4AssignMode', {title: 'v4AssignMode', navigate: navigate, error: 'Error applying v4AssignMode for network ' + req.params.nwid + ': ' + err});
+    res.render('v4AssignMode', {network: {nwid: req.params.nwid}, title: 'v4AssignMode', navigate: navigate, error: 'Error applying v4AssignMode for network ' + req.params.nwid + ': ' + err});
   }
 }
 
@@ -519,7 +521,7 @@ exports.v6AssignMode = async function (req, res) {
     navigate.whence = '/controller/network/' + network.nwid;
     res.render('v6AssignMode', {title: 'v6AssignMode', navigate: navigate, network: network});
   } catch (err) {
-    res.render('v6AssignMode', {title: 'v6AssignMode', navigate: navigate, error: 'Error applying v6AssignMode for network ' + req.params.nwid + ': ' + err});
+    res.render('v6AssignMode', {network: {nwid: req.params.nwid}, title: 'v6AssignMode', navigate: navigate, error: 'Error applying v6AssignMode for network ' + req.params.nwid + ': ' + err});
   }
 }
 
@@ -548,7 +550,7 @@ exports.dns = async function (req, res) {
     navigate.whence = '/controller/network/' + network.nwid;
     res.render('dns', {title: 'dns', navigate: navigate, network: network});
   } catch (err) {
-    res.render('dns', {title: 'dns', navigate: navigate, error: 'Error updating dns for network ' + req.params.nwid + ': ' + err});
+    res.render('dns', {network: {nwid: req.params.nwid}, title: 'dns', navigate: navigate, error: 'Error updating dns for network ' + req.params.nwid + ': ' + err});
   }
 }
 
@@ -576,7 +578,7 @@ exports.relays = async function (req, res) {
     res.render('relays', {title: 'relays', navigate: navigate,
                           network: network, errors: errors});
   } catch (err) {
-    res.render('relays', {title: 'relays', navigate: navigate,
+    res.render('relays', {network: {nwid: req.params.nwid}, title: 'relays', navigate: navigate,
                           error: 'Error updating relays for network ' +
                                  req.params.nwid + ': ' + err});
   }
@@ -654,7 +656,7 @@ exports.easy_get = async function(req, res) {
     const network = await zt.network_detail(req.params.nwid);
     res.render('network_easy', {title: 'Easy setup of network', navigate: navigate, network: network});
   } catch (err) {
-    res.render('network_easy', {title: 'Easy setup of network', navigate: navigate, error: 'Error resolving detail for network ' + req.params.nwid + ': ' + err});
+    res.render('network_easy', {network: {nwid: req.params.nwid}, title: 'Easy setup of network', navigate: navigate, error: 'Error resolving detail for network ' + req.params.nwid + ': ' + err});
   }
 }
 
@@ -723,7 +725,7 @@ exports.easy_post = async function(req, res) {
                                                   v4AssignMode);
       res.render('network_easy', {title: 'Easy setup of network', navigate: navigate, network: network, message: 'Network setup succeeded'});
     } catch (err) {
-      res.render('network_easy', {title: 'Easy setup of network', navigate: navigate, error: 'Error resolving detail for network ' + req.params.nwid + ': ' + err});
+      res.render('network_easy', {network: {nwid: req.params.nwid}, title: 'Easy setup of network', navigate: navigate, error: 'Error resolving detail for network ' + req.params.nwid + ': ' + err});
     }
   }
 }
@@ -814,7 +816,7 @@ exports.member_delete = async function(req, res) {
     res.render('member_delete', {title: 'Delete member from ' + network.name,
                                   navigate: navigate, network: network, member: member});
   } catch (err) {
-    res.render('member_delete', {title: 'Delete member from network', navigate: navigate,
+    res.render('member_delete', {network: {nwid: req.params.nwid}, member: {id: req.params.id, address: req.params.id, name: '', ipAssignments: []}, title: 'Delete member from network', navigate: navigate,
                     error: 'Error resolving detail for member ' + req.params.id
                               + ' of network ' + req.params.nwid + ': ' + err});
   }
@@ -842,7 +844,7 @@ exports.delete_ip = async function(req, res) {
     res.render('ipAssignments', {title: 'ipAssignments ' + network.name,
           navigate: navigate, index: req.params.index, network: network, member: member});
   } catch (err) {
-    res.render('ipAssignments', {title: 'ipAssignments', navigate: navigate,
+    res.render('ipAssignments', {network: {nwid: req.params.nwid}, member: {id: req.params.id, address: req.params.id, name: '', ipAssignments: []}, title: 'ipAssignments', navigate: navigate,
                     error: 'Error resolving detail for member ' + req.params.id
                               + ' of network ' + req.params.nwid + ': ' + err});
   }
@@ -902,7 +904,7 @@ exports.assign_ip = async function(req, res) {
                   ipAssignment: ipAssignment, network: network, member: member,
                                                                errors: errors});
   } catch (err) {
-    res.render('ipAssignments', {title: 'ipAssignments', navigate: navigate,
+    res.render('ipAssignments', {network: {nwid: req.params.nwid}, member: {id: req.params.id, address: req.params.id, name: '', ipAssignments: []}, title: 'ipAssignments', navigate: navigate,
                     error: 'Error resolving detail for member ' + req.params.id
                               + ' of network ' + req.params.nwid + ': ' + err});
   }

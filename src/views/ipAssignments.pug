@@ -29,7 +29,7 @@ block net_content
             th(width='3%')
             th IP address
 
-          each ipAssignment, index in member.ipAssignments
+          each ipAssignment, index in (member.ipAssignments || [])
             tr
               td(width='3%')
                 a.btn.btn-link(role='button' href='/controller/network/' + network.nwid + '/member/' + member.id + '/ipAssignments/' + index + '/delete')
@@ -54,7 +54,7 @@ block net_content
             th
             th Target
             th Gateway
-            each route in network.routes
+            each route in (network.routes || [])
               tr
                 td(width='3%')
                   a.btn.btn-link(role='button' href='/controller/network/' + network.nwid + '/routes/' + route.target + '/delete')

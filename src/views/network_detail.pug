@@ -120,7 +120,7 @@ block net_content
             td
               input.bridgeCheck(type='checkbox' value=member.id checked=(member.activeBridge? true : false))
             td
-              each ipAssignment in member.ipAssignments
+              each ipAssignment in (member.ipAssignments || [])
                 a(href=nwurl + '/member/' + member.id + '/ipAssignments')
                   each digit in ipAssignment
                     = digit
